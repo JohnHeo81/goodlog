@@ -1,0 +1,69 @@
+# 🌊 DiveLog Project Docker Compose
+# Author: goodlog-project team
+# Description: MariaDB & Redis setup for local development
+
+version: '3.8'
+
+services:
+  # MariaDB Database Service
+  mariadb:
+    image: mariadb:11.4
+    container_name: goodlog-mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: goodlog123!
+      MYSQL_DATABASE: goodlog_db
+      MYSQL_USER: goodlog_user
+      MYSQL_PASSWORD: goodlog123!
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+      - ./docker/mysql/conf.d:/etc/mysql/conf.d
+    networks:
+      - goodlog-network
+
+  # Redis Cache Service (for session, cache)
+  redis:
+    image: redis:7-alpine
+    container_name: goodlog-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --requirepass goodlog123!
+    networks:
+      - goodlog-network
+
+  # phpMyAdmin (Optional - for DB management)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: goodlog-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      PMA_USER: goodlog_user
+      PMA_PASSWORD: goodlog123!
+    ports:
+      - "8080:80"
+    depends_on:
+      - mariadb
+    networks:
+      - goodlog-network
+
+# Named Volumes for Data Persistence
+volumes:
+  mariadb_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# Custom Network
+networks:
+  goodlog-network:
+    driver: bridge

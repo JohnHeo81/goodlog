@@ -1,0 +1,188 @@
+# 🌊 GoodLog Backend Configuration
+# DiveLog 프로젝트 백엔드 설정
+
+spring:
+  profiles:
+    active: local
+    
+  application:
+    name: goodlog-backend
+    
+  # 데이터베이스 설정
+  datasource:
+    url: jdbc:mariadb://localhost:3306/goodlog_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+    username: goodlog_user
+    password: goodlog123!
+    driver-class-name: org.mariadb.jdbc.Driver
+    
+  # JPA 설정
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    format-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MariaDBDialect
+        format_sql: true
+        use_sql_comments: true
+        
+  # Redis 설정
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: goodlog123!
+      timeout: 3000ms
+      
+  # 이메일 설정 (Gmail SMTP)
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${GMAIL_USERNAME:your-email@gmail.com}
+    password: ${GMAIL_APP_PASSWORD:your-app-password}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+          
+  # OAuth2 설정
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:your-google-client-id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:your-google-client-secret}
+            scope:
+              - email
+              - profile
+          kakao:
+            client-id: ${KAKAO_CLIENT_ID:your-kakao-client-id}
+            client-secret: ${KAKAO_CLIENT_SECRET:your-kakao-client-secret}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - profile_nickname
+              - account_email
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
+            
+  # 파일 업로드 설정
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+      
+  # Actuator 설정
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info,metrics
+        base-path: /actuator
+    endpoint:
+      health:
+        show-details: when_authorized
+
+# JWT 설정
+jwt:
+  secret: ${JWT_SECRET:goodlog-jwt-secret-key-for-token-generation-must-be-at-least-32-characters-long}
+  expiration: 7200000 # 2시간 (밀리초)
+
+# 애플리케이션 설정
+app:
+  domain: ${APP_DOMAIN:http://localhost:8080}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  
+# AWS 설정
+aws:
+  region: ${AWS_REGION:ap-northeast-2}
+  s3:
+    bucket: ${AWS_S3_BUCKET:goodlog-images}
+    access-key: ${AWS_ACCESS_KEY:your-access-key}
+    secret-key: ${AWS_SECRET_KEY:your-secret-key}
+
+# 로깅 설정
+logging:
+  level:
+    com.goodlog.backend: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    
+  file:
+    name: logs/goodlog-backend.log
+    max-size: 10MB
+    max-history: 30
+
+# 서버 설정
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+---
+# 개발 환경 설정
+spring:
+  config:
+    activate:
+      on-profile: local
+      
+  # 개발용 데이터베이스 설정
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    
+  # 개발용 보안 설정 (느슨한 설정)
+  security:
+    require-ssl: false
+
+# 개발용 JWT 설정
+jwt:
+  secret: goodlog-dev-secret-key-for-local-development-environment-testing
+  expiration: 86400000 # 24시간 (개발용 길게)
+
+---
+# 운영 환경 설정
+spring:
+  config:
+    activate:
+      on-profile: prod
+      
+  # 운영용 데이터베이스 설정
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    
+  # 운영용 보안 설정
+  security:
+    require-ssl: true
+
+# 운영용 로깅 설정
+logging:
+  level:
+    root: INFO
+    com.goodlog.backend: INFO
+    org.springframework.security: WARN
