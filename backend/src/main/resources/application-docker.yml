@@ -1,0 +1,62 @@
+# 🌊 GoodLog Backend - Docker 환경 설정
+# Docker Compose에서 실행될 때 사용되는 설정
+
+spring:
+  application:
+    name: goodlog-backend
+  
+  # 데이터베이스 설정 (.env 파일에서 환경변수 로드)
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:mariadb}:${DB_PORT:3306}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.mariadb.jdbc.Driver
+    
+  # JPA 설정 (최소 구성)
+  jpa:
+    hibernate:
+      ddl-auto: create  # 테스트용 - 매번 테이블 재생성
+    show-sql: true  # SQL 쿼리 로그 출력
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MariaDBDialect
+        format_sql: true
+    open-in-view: false
+    
+  # Redis 설정 (기본 구성)
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+      
+# 서버 설정
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    
+# Actuator 설정 (헬스체크용)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  health:
+    db:
+      enabled: true
+    redis:
+      enabled: true
+      
+# 로깅 설정 (개발용)
+logging:
+  level:
+    com.goodlog: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
